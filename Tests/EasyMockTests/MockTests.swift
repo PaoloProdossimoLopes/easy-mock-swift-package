@@ -1,7 +1,6 @@
-import Testing
-import Foundation
-
 @testable import EasyMock
+
+import Testing
 
 @Suite("Mock")
 struct MockTests {

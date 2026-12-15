@@ -1,6 +1,6 @@
-import Testing
-
 @testable import EasyMock
+
+import Testing
 
 @Suite("Sleeper")
 struct SleeperTests {
