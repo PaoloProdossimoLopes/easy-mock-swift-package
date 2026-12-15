@@ -25,22 +25,13 @@ Conform a test double to the protocol the subject already accepts. Give each req
 - Set the next result with `mock(returning:)`. It persists until changed. A throwing mock still needs an initial value for a non-void output. Use a valid fixture.
 - Set an error with `mock(throwing:)`. Clear it with `mock(throwing: nil)` before expecting success. Changing the return value preserves the error. Failed calls count and notify observers too.
 
-## Exercise the subject with Swift Testing
+## Shared example
+
+Both tests exercise `Greeting` through the same `Directory` protocol. Use these declarations and the double below with either test framework.
 
 ```swift
-import EasyMock
-import Testing
-
 protocol Directory {
     func name(for id: Int) async throws -> String
-}
-
-struct DirectoryDouble: Directory {
-    let lookup = AsyncThrowableMock<Int, String>("Ada")
-
-    func name(for id: Int) async throws -> String {
-        try await lookup.synchronize(id)
-    }
 }
 
 struct Greeting {
@@ -51,6 +42,29 @@ struct Greeting {
         return "Hello, \(name)!"
     }
 }
+```
+
+### `DirectoryDouble.swift`
+
+Keep each `*Double` in its own file in the test target so multiple tests can reuse it.
+
+```swift
+import EasyMock
+
+struct DirectoryDouble: Directory {
+    let lookup = AsyncThrowableMock<Int, String>("Ada")
+
+    func name(for id: Int) async throws -> String {
+        try await lookup.synchronize(id)
+    }
+}
+```
+
+## Exercise the subject with Swift Testing
+
+```swift
+import EasyMock
+import Testing
 
 @Test func greetsTheRequestedPerson() async throws {
     let directory = DirectoryDouble()
@@ -66,9 +80,10 @@ struct Greeting {
 
 ## Check failures with XCTest
 
-For an XCTest target, reuse the double and subject above. Import XCTest instead of Testing and replace the test function with this test case. Await the result before using synchronous assertion autoclosures.
+Await the result before using synchronous XCTest assertions.
 
 ```swift
+import EasyMock
 import XCTest
 
 final class GreetingTests: XCTestCase {
@@ -91,7 +106,16 @@ final class GreetingTests: XCTestCase {
 
 ## Keep assertions deterministic
 
-- Use `wasCalled` for presence, `callCount` for frequency, and `spies` for the recorded inputs. Check only what matters for the behavior under test. Concurrent calls have no guaranteed order.
+All four stored mocks (`Mock`, `ThrowableMock`, `AsyncMock`, and `AsyncThrowableMock`) expose the same call history. Choose the property that matches the behavior under test.
+
+| Property | What it tells you |
+| --- | --- |
+| `wasCalled: Bool` | Whether the mock recorded at least one call. |
+| `callCount: Int` | How many calls the mock recorded, including calls that threw an error. |
+| `spies: [Input]` | The inputs in the order the mock recorded them. Concurrent calls have no guaranteed order. |
+
+`returnValue: Output` is the configured output on all four mocks. Reading it does not prove that a call occurred or succeeded. Assert on the subject’s result or error to check the outcome.
+
 - Use a fresh double per test. Calls and observers accumulate. Register `observe { input in … }` or a zero-argument closure before exercising the subject. Keep callbacks short and never reenter the same mock from its observer.
 - Configure before starting concurrent work and inspect after it finishes. The mocks use `@unchecked Sendable`. Concurrent reads and configuration changes can race.
 - Use `mock(delay:)` only for async methods where latency matters. Pass a small nonnegative interval in seconds. `AsyncMock` records before waiting and `AsyncThrowableMock` records after waiting. The delay ignores cancellation. Use explicit signals for coordination and a dedicated fake for cancellation behavior.
