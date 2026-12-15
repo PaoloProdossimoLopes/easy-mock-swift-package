@@ -105,14 +105,14 @@ struct MockTests {
     @Test
     func `should notify observers in correct order during sync`() {
         let input = "any-input-mock"
-        var received = [String?]()
+        let received = Recorder<String?>()
         let sut = makeSut()
         sut.observe { received.append($0) }
         sut.observe { received.append(nil) }
         
         sut.synchronize(input)
         
-        #expect(received == [input, nil])
+        #expect(received.values == [input, nil])
     }
     
     @Test

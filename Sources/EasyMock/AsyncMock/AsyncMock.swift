@@ -180,7 +180,7 @@ public final class AsyncMock<Input, Output>: @unchecked Sendable {
     ///
     /// - Parameter completion: Closure que recebe o input.
     ///
-    public func observe(_ completion: @escaping ((Input) -> Void)) {
+    public func observe(_ completion: @escaping @Sendable (Input) -> Void) {
         mocked.observe(completion)
     }
 
@@ -189,7 +189,7 @@ public final class AsyncMock<Input, Output>: @unchecked Sendable {
     ///
     /// - Parameter completion: Closure a ser executada.
     ///
-    public func observe(_ completion: @escaping (() -> Void)) {
+    public func observe(_ completion: @escaping @Sendable () -> Void) {
         mocked.observe(completion)
     }
 }
