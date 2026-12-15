@@ -1,5 +1,3 @@
-![Banner](./doc-images/banner.jpg)
-
 [![Swift](https://github.com/PaoloProdossimoLopes/easy-mock-swift-package/actions/workflows/build_and_test_packages.yml/badge.svg)](https://github.com/PaoloProdossimoLopes/easy-mock-swift-package/actions/workflows/build_and_test_packages.yml)
 
 # Simulate. Test. Verify
