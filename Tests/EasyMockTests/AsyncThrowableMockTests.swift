@@ -106,14 +106,14 @@ struct AsyncThrowableMockTests {
     @Test
     func `should notify observers in correct order during sync`() async throws {
         let input = "any-input-mock"
-        var received = [String?]()
+        let received = Recorder<String?>()
         let sut = makeSut()
         sut.observe { received.append($0) }
         sut.observe { received.append(nil) }
         
         try await sut.synchronize(input)
         
-        #expect(received == [input, nil])
+        #expect(received.values == [input, nil])
     }
     
     @Test
@@ -220,16 +220,17 @@ struct AsyncThrowableMockTests {
     }
     
     @Test
-    func `should safely handle concurrent synchronize calls`() async {
+    func `should safely handle concurrent synchronize calls`() async throws {
         let sut = makeSut()
         let iterations = 100
 
-        await withTaskGroup(of: Void.self) { group in
+        try await withThrowingTaskGroup(of: Void.self) { group in
             for i in 0..<iterations {
                 group.addTask {
-                    _ = try? await sut.synchronize("input-\(i)")
+                    _ = try await sut.synchronize("input-\(i)")
                 }
             }
+            try await group.waitForAll()
         }
 
         #expect(sut.spies.count == iterations)

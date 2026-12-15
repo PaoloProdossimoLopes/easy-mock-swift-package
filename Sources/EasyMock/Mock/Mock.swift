@@ -5,23 +5,14 @@
 
 import Foundation
 
+/// A synchronous test double that records inputs and returns a configured value.
 ///
-/// A generic and thread-safe mock object for capturing inputs and providing controlled outputs during unit tests.
+/// Recording the input captures the return value and observers together.
 ///
-/// `Mock` is useful when testing interactions with a dependency that:
-/// - Receives input
-/// - Produces output
-/// - Should allow inspection of what was called
-///
-/// It records every input passed to it, returns a customizable value,
-/// and allows attaching observers to react when the mock is invoked.
-///
-/// Internally, `Mock` uses a concurrent queue with a barrier flag to ensure thread-safe access to its recorded inputs.
-///
-/// ## Use Cases
-/// - Verifying that a method was called with the correct inputs
-/// - Returning controlled data during tests
-/// - Tracking how many times a dependency was invoked
+/// Share this mock across tasks when both generic arguments are `Sendable`.
+/// Both `observe` overloads require `@Sendable` closures. They run synchronously in
+/// subscription order per call, outside the lock. Different calls may notify concurrently.
+/// Observers may inspect or reconfigure the mock and make bounded nested calls.
 ///
 /// ## Quick Example
 /// ```swift
@@ -42,8 +33,8 @@ import Foundation
 /// struct InterfaceMock: Interface {
 ///     let performMocked = Mock<Void, Void>()
 ///     let performWithInputMocked = Mock<Int, Void>()
-///     let performWithReturnMocked = Mock<Void, String>()
-///     let performWithInputAndReturnMocked = Mock<Int, String>()
+///     let performWithReturnMocked = Mock<Void, String>("")
+///     let performWithInputAndReturnMocked = Mock<Int, String>("")
 ///
 ///     func perform() {
 ///         performMocked.synchronize()
@@ -73,20 +64,20 @@ import Foundation
 /// #expect(interfaceMock.performWithReturnMocked.returnValue == "Hello")
 /// ```
 ///
-public final class Mock<Input, Output>: @unchecked Sendable {
+public final class Mock<Input, Output> {
 
     // MARK: - Private Properties
 
-    private let queue = DispatchQueue(label: "easymock.mock.queue", attributes: .concurrent)
-    private var receivedValues = [Input]()
-    private var observers = [((Input) -> Void)]()
+    private let state: MockState<Input, Output>
 
     // MARK: - Public Properties
 
     ///
     /// The value that will be returned when `synchronize` is called.
     ///
-    public private(set) var returnValue: Output
+    public var returnValue: Output {
+        state.returnValue
+    }
 
     ///
     /// All input values that were passed to the mock.
@@ -94,21 +85,21 @@ public final class Mock<Input, Output>: @unchecked Sendable {
     /// Use this to assert the sequence or content of invocations.
     ///
     public var spies: [Input] {
-        receivedValues
+        state.spies
     }
 
     ///
     /// The number of times the mock was called.
     ///
     public var callCount: Int {
-        receivedValues.count
+        state.callCount
     }
 
     ///
     /// Indicates whether the mock has been called at least once.
     ///
     public var wasCalled: Bool {
-        !receivedValues.isEmpty
+        state.callCount > 0
     }
 
     // MARK: - Initialization
@@ -119,7 +110,7 @@ public final class Mock<Input, Output>: @unchecked Sendable {
     /// - Parameter initialValue: The value to be returned by default.
     ///
     public init(_ initialValue: Output) {
-        returnValue = initialValue
+        state = MockState(initialValue)
     }
 
     // MARK: - Behavior
@@ -136,11 +127,7 @@ public final class Mock<Input, Output>: @unchecked Sendable {
     /// ```
     ///
     @discardableResult public func synchronize(_ input: Input) -> Output {
-        queue.sync(flags: .barrier) {
-            defer { observers.forEach { $0(input) } }
-            receivedValues.append(input)
-            return returnValue
-        }
+        state.record(input).output
     }
 
     ///
@@ -149,7 +136,7 @@ public final class Mock<Input, Output>: @unchecked Sendable {
     /// - Parameter returning: The value to be returned by subsequent `synchronize` calls.
     ///
     public func mock(returning: Output) {
-        returnValue = returning
+        state.setOutput(returning)
     }
 
     // MARK: - Observation
@@ -159,8 +146,8 @@ public final class Mock<Input, Output>: @unchecked Sendable {
     ///
     /// - Parameter completion: A closure that receives the input.
     ///
-    public func observe(_ completion: @escaping ((Input) -> Void)) {
-        observers.append(completion)
+    public func observe(_ completion: @escaping @Sendable (Input) -> Void) {
+        state.observe(completion)
     }
 
     ///
@@ -168,7 +155,9 @@ public final class Mock<Input, Output>: @unchecked Sendable {
     ///
     /// - Parameter completion: A closure called every time `synchronize` is invoked.
     ///
-    public func observe(_ completion: @escaping (() -> Void)) {
-        observers.append({ [completion] _ in completion() })
+    public func observe(_ completion: @escaping @Sendable () -> Void) {
+        state.observe { _ in completion() }
     }
 }
+
+extension Mock: Sendable where Input: Sendable, Output: Sendable {}

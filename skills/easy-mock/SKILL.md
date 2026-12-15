@@ -116,7 +116,9 @@ All four stored mocks (`Mock`, `ThrowableMock`, `AsyncMock`, and `AsyncThrowable
 
 `returnValue: Output` is the configured output on all four mocks. Reading it does not prove that a call occurred or succeeded. Assert on the subject’s result or error to check the outcome.
 
-- Use a fresh double per test. Calls and observers accumulate. Register `observe { input in … }` or a zero-argument closure before exercising the subject. Keep callbacks short and never reenter the same mock from its observer.
-- Configure before starting concurrent work and inspect after it finishes. The mocks use `@unchecked Sendable`. Concurrent reads and configuration changes can race.
-- Use `mock(delay:)` only for async methods where latency matters. Pass a small nonnegative interval in seconds. `AsyncMock` records before waiting and `AsyncThrowableMock` records after waiting. The delay ignores cancellation. Use explicit signals for coordination and a dedicated fake for cancellation behavior.
+- Use a fresh double per test. Calls and observers accumulate. Each read is independent. To compare the count and contents while tasks run, take one copy of `spies` and use its `count`.
+- Share a mock across tasks only when both generic arguments are `Sendable`. Pass a transferable ID or keep a non-transferable model and its mock in the same isolation domain.
+- Both `observe` overloads require `@Sendable`. Replace a captured mutable array with a synchronized collector. For example, use `let events = Mock<Int, Void>()` and `mock.observe { events.synchronize($0) }` for an integer input.
+- Calls can overlap with reads, configuration changes and new observers. Each call captures the result, error and observers when it records the input. Observers run synchronously in subscription order per call, including on failure. They may overlap across calls, inspect or reconfigure the mock, and make bounded nested calls. An error changed by a callback affects only calls recorded afterwards.
+- Use small nonnegative delays in seconds. Each async call captures its delay at the start. `AsyncMock` records and notifies before waiting. `AsyncThrowableMock` does both afterwards, so changes during the wait can affect its result. Coordinate tests with signals. Cancellation can shorten the wait but preserves the configured outcome. Explicitly stub `CancellationError()` to simulate a cancellation failure.
 - Run the affected tests with the consumer’s test command. For a Swift package, run `swift test` from the package root.

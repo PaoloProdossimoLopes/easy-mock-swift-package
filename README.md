@@ -143,6 +143,43 @@ let value = try await asyncMock.synchronize("ping")
 XCTAssertEqual(value, 42)
 ```
 
+## Migrating to Swift 6 concurrency
+
+All four mocks conform to `Sendable` only when both `Input` and `Output` do. To share a mock across tasks, use transferable values such as an `Int` ID. If you need a mutable, non-`Sendable` model, keep the mock and the model within the same isolation domain.
+
+Both forms of `observe` require `@Sendable` closures. Replace a captured mutable array with a synchronized collector. This example uses a second mock to track notifications. To check only the calls, read `mock.spies` directly.
+
+```swift
+import EasyMock
+import Testing
+
+@Test func collectsConcurrentInputs() async {
+    let mock = AsyncMock<Int, String>("ok")
+    let received = Mock<Int, Void>()
+    mock.observe { received.synchronize($0) }
+
+    await withTaskGroup(of: Void.self) { group in
+        for id in 1...3 {
+            group.addTask { await mock.synchronize(id) }
+        }
+    }
+
+    #expect(received.spies.sorted() == [1, 2, 3])
+}
+```
+
+You can read history, change configuration and add observers while calls run. Each operation is independent. For a consistent count and list, read `spies` once and use that array’s `count`.
+
+| Mock | When it records the input and notifies observers |
+| --- | --- |
+| `Mock`, `ThrowableMock` | Immediately, even on failure |
+| `AsyncMock` | Before the delay |
+| `AsyncThrowableMock` | After the delay, even on failure |
+
+Each call captures the return value, error and observer list when it records the input. Callbacks run in registration order for each call and finish before it returns or throws. Different calls can notify concurrently. An observer can inspect or reconfigure the mock and make a bounded nested call. Changing the error inside an observer now affects only calls recorded afterwards.
+
+Both async mocks take the delay at the start of the call. Cancellation can shorten the wait while preserving the configured result. To simulate a cancellation error, set `mock(throwing: CancellationError())` on a throwing mock.
+
 ## Supported Platforms
 
 - iOS 13+

@@ -5,24 +5,16 @@
 
 import Foundation
 
+/// An asynchronous test double that records and notifies after the simulated delay.
 ///
-/// A test utility that simulates asynchronous and throwable behaviors for mocking dependencies.
+/// The delay is captured at the start. Recording the input after the wait captures the
+/// return value, error and observers together. Cancellation can shorten the wait.
+/// The call still notifies and delivers the configured result, including a stubbed error.
 ///
-/// `AsyncThrowableMock` is ideal for unit testing asynchronous functions that may either return a value or throw an error.
-/// It wraps `ThrowableMock` to provide enhanced support for `async/await` flows and introduces configurable delays
-/// to simulate real-world asynchronous latency (like network calls, disk access, etc.).
-///
-/// This utility is particularly useful in testing:
-/// - Retry logic
-/// - Error handling paths
-/// - Loading states with delays
-/// - Awaitable async flows
-///
-/// Internally, inputs are recorded, return values can be customized, and observers can be registered to react on calls.
-/// Errors can be injected to simulate failures.
-///
-/// - Important: This class is `@unchecked Sendable` and requires platforms that support Swift Concurrency:
-///   iOS 13.0+, macOS 10.15+, tvOS 13.0+, watchOS 6.0+, visionOS 1.0+.
+/// Share this mock across tasks when both generic arguments are `Sendable`.
+/// Both `observe` overloads require `@Sendable` closures. They run synchronously in
+/// subscription order per call, outside the lock. Different calls may notify concurrently.
+/// Observers may inspect or reconfigure the mock and make bounded nested calls.
 ///
 /// ## Quick Example
 /// ```swift
@@ -87,12 +79,12 @@ import Foundation
 @available(tvOS 13.0, *)
 @available(watchOS 6.0, *)
 @available(visionOS 1.0, *)
-public final class AsyncThrowableMock<Input, Output>: @unchecked Sendable {
+public final class AsyncThrowableMock<Input, Output> {
 
     // MARK: - Private Properties
 
-    private let mocked: ThrowableMock<Input, Output>
-    private var sleeper = Sleeper()
+    private let state: MockState<Input, Output>
+    private let sleeper: Sleeper
 
     // MARK: - Initialization
 
@@ -101,8 +93,13 @@ public final class AsyncThrowableMock<Input, Output>: @unchecked Sendable {
     ///
     /// - Parameter initialValue: The default value to return when `synchronize` is called.
     ///
-    public init(_ initialValue: Output) {
-        self.mocked = ThrowableMock(initialValue)
+    public convenience init(_ initialValue: Output) {
+        self.init(initialValue, sleeper: .live)
+    }
+
+    init(_ initialValue: Output, sleeper: Sleeper) {
+        self.state = MockState(initialValue)
+        self.sleeper = sleeper
     }
 
     // MARK: - Public Properties
@@ -111,7 +108,7 @@ public final class AsyncThrowableMock<Input, Output>: @unchecked Sendable {
     /// The current value returned by `synchronize` if no error is mocked.
     ///
     public var returnValue: Output {
-        mocked.returnValue
+        state.returnValue
     }
 
     ///
@@ -120,31 +117,28 @@ public final class AsyncThrowableMock<Input, Output>: @unchecked Sendable {
     /// Useful for assertions in unit tests.
     ///
     public var spies: [Input] {
-        mocked.spies
+        state.spies
     }
 
     ///
     /// The number of times `synchronize` was called.
     ///
     public var callCount: Int {
-        mocked.callCount
+        state.callCount
     }
 
     ///
     /// Whether `synchronize` was ever called.
     ///
     public var wasCalled: Bool {
-        mocked.wasCalled
+        state.callCount > 0
     }
 
     // MARK: - Behavior
 
     ///
-    /// Simulates an asynchronous operation by:
-    /// - Recording the input.
-    /// - Throwing a mock error (if one was set).
-    /// - Waiting an optional delay (if configured).
-    /// - Returning the mock output (if no error).
+    /// Waits for the initial delay, records the input and notifies observers.
+    /// Returns or throws the result captured when the input is recorded, even after cancellation.
     ///
     /// - Parameter input: The input value to record.
     /// - Throws: The error set via `mock(throwing:)`, if any.
@@ -157,8 +151,13 @@ public final class AsyncThrowableMock<Input, Output>: @unchecked Sendable {
     /// ```
     ///
     @discardableResult public func synchronize(_ input: Input) async throws -> Output {
-        try await sleeper.wait()
-        return try mocked.synchronize(input)
+        let delay = state.currentDelay
+        await sleeper.wait(delay)
+        let result = state.record(input)
+        if let error = result.error {
+            throw error
+        }
+        return result.output
     }
 
     ///
@@ -174,7 +173,7 @@ public final class AsyncThrowableMock<Input, Output>: @unchecked Sendable {
     /// ```
     ///
     public func mock(delay: Double) {
-        sleeper.set(delay)
+        state.setDelay(delay)
     }
 
     ///
@@ -183,7 +182,7 @@ public final class AsyncThrowableMock<Input, Output>: @unchecked Sendable {
     /// - Parameter output: The value to return when `synchronize` is called.
     ///
     public func mock(returning output: Output) {
-        mocked.mock(returning: output)
+        state.setOutput(output)
     }
 
     ///
@@ -199,7 +198,7 @@ public final class AsyncThrowableMock<Input, Output>: @unchecked Sendable {
     /// ```
     ///
     public func mock(throwing error: Error?) {
-        mocked.mock(throwing: error)
+        state.setError(error)
     }
 
     // MARK: - Observation
@@ -209,8 +208,8 @@ public final class AsyncThrowableMock<Input, Output>: @unchecked Sendable {
     ///
     /// - Parameter completion: Closure executed with the recorded input.
     ///
-    public func observe(_ completion: @escaping ((Input) -> Void)) {
-        mocked.observe(completion)
+    public func observe(_ completion: @escaping @Sendable (Input) -> Void) {
+        state.observe(completion)
     }
 
     ///
@@ -218,7 +217,14 @@ public final class AsyncThrowableMock<Input, Output>: @unchecked Sendable {
     ///
     /// - Parameter completion: Closure executed on each call.
     ///
-    public func observe(_ completion: @escaping (() -> Void)) {
-        mocked.observe(completion)
+    public func observe(_ completion: @escaping @Sendable () -> Void) {
+        state.observe { _ in completion() }
     }
 }
+
+@available(iOS 13.0, *)
+@available(macOS 10.15, *)
+@available(tvOS 13.0, *)
+@available(watchOS 6.0, *)
+@available(visionOS 1.0, *)
+extension AsyncThrowableMock: Sendable where Input: Sendable, Output: Sendable {}

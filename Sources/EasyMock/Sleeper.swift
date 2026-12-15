@@ -1,16 +1,11 @@
-@available(iOS 13.0.0, *)
+@available(iOS 13.0, *)
 @available(macOS 10.15, *)
-struct Sleeper {
-    private var delay = 0.0
-    
-    func wait() async throws {
+struct Sleeper: Sendable {
+    let wait: @Sendable (Double) async -> Void
+
+    static let live = Sleeper { delay in
         guard delay > 0 else { return }
-        
-        let seconds = UInt64(delay * 1_000_000_000)
-        try? await Task.sleep(nanoseconds: seconds)
-    }
-    
-    mutating func set(_ value: Double) {
-        delay = value
+        // Cancellation shortens the simulated latency without changing the mock result.
+        try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
     }
 }

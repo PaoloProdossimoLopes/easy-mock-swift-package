@@ -5,16 +5,15 @@
 
 import Foundation
 
+/// A synchronous test double that returns a configured value or throws a configured error.
 ///
-/// A utility mock that extends `Mock` to simulate errors and successful results in unit tests.
+/// Recording the input captures the return value, error and observers together.
+/// Observers run even on failure. Changing the error in an observer affects later calls only.
 ///
-/// `ThrowableMock` is useful when you're testing code that can either return a value or throw an error.
-/// Like `Mock`, it records inputs and returns a predefined output, but also gives you control over simulating failures.
-///
-/// Use cases incluem, por exemplo:
-/// - Testar tratamentos de erro (`try/catch`)
-/// - Simular falhas de rede ou de camada de serviço
-/// - Garantir que exceções sejam lançadas nas condições corretas
+/// Share this mock across tasks when both generic arguments are `Sendable`.
+/// Both `observe` overloads require `@Sendable` closures. They run synchronously in
+/// subscription order per call, outside the lock. Different calls may notify concurrently.
+/// Observers may inspect or reconfigure the mock and make bounded nested calls.
 ///
 /// ## Quick Example
 /// ```swift
@@ -73,12 +72,11 @@ import Foundation
 /// }
 /// ```
 ///
-public final class ThrowableMock<Input, Output>: @unchecked Sendable {
+public final class ThrowableMock<Input, Output> {
 
     // MARK: - Private
 
-    private let mocked: Mock<Input, Output>
-    private var error: Error?
+    private let state: MockState<Input, Output>
 
     // MARK: - Initialization
 
@@ -88,7 +86,7 @@ public final class ThrowableMock<Input, Output>: @unchecked Sendable {
     /// - Parameter initialValue: The initial value to return if no error is thrown.
     ///
     public init(_ initialValue: Output) {
-        mocked = Mock(initialValue)
+        state = MockState(initialValue)
     }
 
     // MARK: - Public Properties
@@ -97,28 +95,28 @@ public final class ThrowableMock<Input, Output>: @unchecked Sendable {
     /// The value currently returned by `synchronize` (if no error is mocked).
     ///
     public var returnValue: Output {
-        mocked.returnValue
+        state.returnValue
     }
 
     ///
     /// All input values that were passed to the mock.
     ///
     public var spies: [Input] {
-        mocked.spies
+        state.spies
     }
 
     ///
     /// The number of times the mock has been called.
     ///
     public var callCount: Int {
-        mocked.callCount
+        state.callCount
     }
 
     ///
     /// Whether the mock was called at least once.
     ///
     public var wasCalled: Bool {
-        mocked.wasCalled
+        state.callCount > 0
     }
 
     // MARK: - Behavior Control
@@ -138,11 +136,11 @@ public final class ThrowableMock<Input, Output>: @unchecked Sendable {
     /// ```
     ///
     @discardableResult public func synchronize(_ input: Input) throws -> Output {
-        let output = mocked.synchronize(input)
-        if let error {
+        let result = state.record(input)
+        if let error = result.error {
             throw error
         }
-        return output
+        return result.output
     }
 
     ///
@@ -156,7 +154,7 @@ public final class ThrowableMock<Input, Output>: @unchecked Sendable {
     /// ```
     ///
     public func mock(throwing error: Error?) {
-        self.error = error
+        state.setError(error)
     }
 
     ///
@@ -165,7 +163,7 @@ public final class ThrowableMock<Input, Output>: @unchecked Sendable {
     /// - Parameter returning: The new value to return (if no error is configured).
     ///
     public func mock(returning: Output) {
-        mocked.mock(returning: returning)
+        state.setOutput(returning)
     }
 
     // MARK: - Observation
@@ -175,8 +173,8 @@ public final class ThrowableMock<Input, Output>: @unchecked Sendable {
     ///
     /// - Parameter completion: Closure called with the input value.
     ///
-    public func observe(_ completion: @escaping ((Input) -> Void)) {
-        mocked.observe(completion)
+    public func observe(_ completion: @escaping @Sendable (Input) -> Void) {
+        state.observe(completion)
     }
 
     ///
@@ -184,7 +182,9 @@ public final class ThrowableMock<Input, Output>: @unchecked Sendable {
     ///
     /// - Parameter completion: Closure called without parameters.
     ///
-    public func observe(_ completion: @escaping (() -> Void)) {
-        mocked.observe(completion)
+    public func observe(_ completion: @escaping @Sendable () -> Void) {
+        state.observe { _ in completion() }
     }
 }
+
+extension ThrowableMock: Sendable where Input: Sendable, Output: Sendable {}
