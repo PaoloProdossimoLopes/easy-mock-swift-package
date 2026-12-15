@@ -143,6 +143,43 @@ let value = try await asyncMock.synchronize("ping")
 XCTAssertEqual(value, 42)
 ```
 
+## Migração para concorrência no Swift 6
+
+Os quatro mocks só são `Sendable` quando `Input` e `Output` também são. Para compartilhar um mock entre tarefas, use valores transferíveis, como um ID do tipo `Int`. Se precisar de um modelo mutável que não seja `Sendable`, mantenha o mock e o modelo no mesmo domínio de isolamento.
+
+As duas formas de `observe` exigem closures `@Sendable`. Substitua a captura de um array mutável por um coletor sincronizado. Este exemplo usa um segundo mock para registrar as notificações. Para conferir apenas as chamadas, consulte `mock.spies` diretamente.
+
+```swift
+import EasyMock
+import Testing
+
+@Test func collectsConcurrentInputs() async {
+    let mock = AsyncMock<Int, String>("ok")
+    let received = Mock<Int, Void>()
+    mock.observe { received.synchronize($0) }
+
+    await withTaskGroup(of: Void.self) { group in
+        for id in 1...3 {
+            group.addTask { await mock.synchronize(id) }
+        }
+    }
+
+    #expect(received.spies.sorted() == [1, 2, 3])
+}
+```
+
+Você pode consultar o histórico, alterar a configuração e adicionar observadores durante as chamadas. Cada operação é independente. Para obter uma contagem consistente com a lista, leia `spies` uma vez e use o `count` desse array.
+
+| Mock | Quando registra a entrada e notifica os observadores |
+| --- | --- |
+| `Mock`, `ThrowableMock` | Imediatamente, inclusive em caso de erro |
+| `AsyncMock` | Antes da espera |
+| `AsyncThrowableMock` | Depois da espera, inclusive em caso de erro |
+
+O registro fixa o retorno, o erro e a lista de observadores. Em cada chamada, os observadores executam na ordem de inscrição e terminam antes do retorno ou lançamento do erro. Chamadas diferentes podem notificar ao mesmo tempo. Um observador pode consultar ou reconfigurar o mock e fazer uma chamada aninhada com condição de parada. Alterar o erro dentro de um observador agora afeta apenas chamadas registradas depois da alteração.
+
+Os dois mocks assíncronos fixam o atraso no início da chamada. O cancelamento pode encurtar a espera e preserva o resultado configurado. Para simular um erro de cancelamento, use `mock(throwing: CancellationError())` em uma variante que lança erros.
+
 ## Plataformas compatíveis
 
 - iOS 13+

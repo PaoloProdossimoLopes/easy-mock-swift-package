@@ -5,24 +5,16 @@
 
 import Foundation
 
+/// An asynchronous test double that records and notifies after the simulated delay.
 ///
-/// A test utility that simulates asynchronous and throwable behaviors for mocking dependencies.
+/// The delay is captured at the start. Recording the input after the wait captures the
+/// return value, error and observers together. Cancellation can shorten the wait.
+/// The call still notifies and delivers the configured result, including a stubbed error.
 ///
-/// `AsyncThrowableMock` is ideal for unit testing asynchronous functions that may either return a value or throw an error.
-/// It wraps `ThrowableMock` to provide enhanced support for `async/await` flows and introduces configurable delays
-/// to simulate real-world asynchronous latency (like network calls, disk access, etc.).
-///
-/// This utility is particularly useful in testing:
-/// - Retry logic
-/// - Error handling paths
-/// - Loading states with delays
-/// - Awaitable async flows
-///
-/// Internally, inputs are recorded, return values can be customized, and observers can be registered to react on calls.
-/// Errors can be injected to simulate failures.
-///
-/// - Important: This class is `@unchecked Sendable` and requires platforms that support Swift Concurrency:
-///   iOS 13.0+, macOS 10.15+, tvOS 13.0+, watchOS 6.0+, visionOS 1.0+.
+/// Share this mock across tasks when both generic arguments are `Sendable`.
+/// Both `observe` overloads require `@Sendable` closures. They run synchronously in
+/// subscription order per call, outside the lock. Different calls may notify concurrently.
+/// Observers may inspect or reconfigure the mock and make bounded nested calls.
 ///
 /// ## Quick Example
 /// ```swift
@@ -145,11 +137,8 @@ public final class AsyncThrowableMock<Input, Output> {
     // MARK: - Behavior
 
     ///
-    /// Simulates an asynchronous operation by:
-    /// - Recording the input.
-    /// - Throwing a mock error (if one was set).
-    /// - Waiting an optional delay (if configured).
-    /// - Returning the mock output (if no error).
+    /// Waits for the initial delay, records the input and notifies observers.
+    /// Returns or throws the result captured when the input is recorded, even after cancellation.
     ///
     /// - Parameter input: The input value to record.
     /// - Throws: The error set via `mock(throwing:)`, if any.

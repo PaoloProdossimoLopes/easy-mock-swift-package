@@ -5,16 +5,15 @@
 
 import Foundation
 
+/// A synchronous test double that returns a configured value or throws a configured error.
 ///
-/// A utility mock that extends `Mock` to simulate errors and successful results in unit tests.
+/// Recording the input captures the return value, error and observers together.
+/// Observers run even on failure. Changing the error in an observer affects later calls only.
 ///
-/// `ThrowableMock` is useful when you're testing code that can either return a value or throw an error.
-/// Like `Mock`, it records inputs and returns a predefined output, but also gives you control over simulating failures.
-///
-/// Use cases incluem, por exemplo:
-/// - Testar tratamentos de erro (`try/catch`)
-/// - Simular falhas de rede ou de camada de serviço
-/// - Garantir que exceções sejam lançadas nas condições corretas
+/// Share this mock across tasks when both generic arguments are `Sendable`.
+/// Both `observe` overloads require `@Sendable` closures. They run synchronously in
+/// subscription order per call, outside the lock. Different calls may notify concurrently.
+/// Observers may inspect or reconfigure the mock and make bounded nested calls.
 ///
 /// ## Quick Example
 /// ```swift

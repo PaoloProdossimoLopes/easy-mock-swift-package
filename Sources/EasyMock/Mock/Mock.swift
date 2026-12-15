@@ -5,23 +5,14 @@
 
 import Foundation
 
+/// A synchronous test double that records inputs and returns a configured value.
 ///
-/// A generic and thread-safe mock object for capturing inputs and providing controlled outputs during unit tests.
+/// Recording the input captures the return value and observers together.
 ///
-/// `Mock` is useful when testing interactions with a dependency that:
-/// - Receives input
-/// - Produces output
-/// - Should allow inspection of what was called
-///
-/// It records every input passed to it, returns a customizable value,
-/// and allows attaching observers to react when the mock is invoked.
-///
-/// Internally, `Mock` uses a concurrent queue with a barrier flag to ensure thread-safe access to its recorded inputs.
-///
-/// ## Use Cases
-/// - Verifying that a method was called with the correct inputs
-/// - Returning controlled data during tests
-/// - Tracking how many times a dependency was invoked
+/// Share this mock across tasks when both generic arguments are `Sendable`.
+/// Both `observe` overloads require `@Sendable` closures. They run synchronously in
+/// subscription order per call, outside the lock. Different calls may notify concurrently.
+/// Observers may inspect or reconfigure the mock and make bounded nested calls.
 ///
 /// ## Quick Example
 /// ```swift
@@ -42,8 +33,8 @@ import Foundation
 /// struct InterfaceMock: Interface {
 ///     let performMocked = Mock<Void, Void>()
 ///     let performWithInputMocked = Mock<Int, Void>()
-///     let performWithReturnMocked = Mock<Void, String>()
-///     let performWithInputAndReturnMocked = Mock<Int, String>()
+///     let performWithReturnMocked = Mock<Void, String>("")
+///     let performWithInputAndReturnMocked = Mock<Int, String>("")
 ///
 ///     func perform() {
 ///         performMocked.synchronize()

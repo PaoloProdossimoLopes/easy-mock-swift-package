@@ -5,18 +5,16 @@
 
 import Foundation
 
+/// Um mock assíncrono que registra a entrada e notifica os observadores antes da espera.
 ///
-/// A mock utility for simulating asynchronous operations with optional delay in unit tests.
+/// O registro fixa o retorno, o atraso e a lista de observadores. Cancelar a tarefa pode
+/// encurtar a espera e preserva o retorno configurado.
 ///
-/// `AsyncMock` é ideal para testar código que utiliza `async/await`, retornando um valor controlado após um possível atraso simulado.
-/// Essa classe não lança erros, sendo útil para testar fluxos assíncronos de sucesso, como:
-/// - Requisições que retornam com sucesso
-/// - Fluxos assíncronos com carregamento (loading)
-/// - Códigos que usam `await` com valores conhecidos
-///
-/// Internamente, `AsyncMock`:
-/// - Usa um `Mock` tradicional para gravar entradas e fornecer saídas
-/// - Simula atraso com uma instância de `Sleeper`
+/// Compartilhe o mock entre tarefas quando os dois tipos genéricos forem `Sendable`.
+/// As duas formas de `observe` exigem closures `@Sendable`. Elas executam de forma síncrona
+/// na ordem de inscrição por chamada, fora do bloqueio. Chamadas distintas podem notificar
+/// ao mesmo tempo. Observadores podem consultar e reconfigurar o mock ou fazer uma chamada
+/// aninhada com condição de parada.
 ///
 /// ## Quick Example
 /// ```swift
@@ -42,11 +40,11 @@ import Foundation
 ///     let fetchMessageMocked = AsyncMock<Void, String>("default")
 ///     let fetchTitleMocked = AsyncMock<Int, String>("none")
 ///
-///     func load() {
+///     func load() async {
 ///         await loadMocked.synchronize()
 ///     }
 ///
-///     func fetch(id: Int) {
+///     func fetch(id: Int) async {
 ///         await fetchMocked.synchronize(id)
 ///     }
 ///
@@ -60,9 +58,9 @@ import Foundation
 /// }
 ///
 /// let mock = AsyncInterfaceMock()
-/// await mock.loadMocked.mock(delay: 0.5)
-/// await mock.fetchMessageMocked.mock(returning: "Hello")
-/// await mock.fetchTitleMocked.mock(returning: "Swift")
+/// mock.loadMocked.mock(delay: 0.5)
+/// mock.fetchMessageMocked.mock(returning: "Hello")
+/// mock.fetchTitleMocked.mock(returning: "Swift")
 ///
 /// let message = await mock.fetchMessage()
 /// let title = await mock.fetchTitle(id: 1)
@@ -135,7 +133,7 @@ public final class AsyncMock<Input, Output> {
     ///
     /// Simula uma chamada assíncrona:
     /// - Registra a entrada
-    /// - Aguarda (caso delay esteja configurado)
+    /// - Notifica os observadores e aguarda o atraso capturado no registro
     /// - Retorna o valor configurado
     ///
     /// - Parameter input: Valor de entrada a ser registrado.
