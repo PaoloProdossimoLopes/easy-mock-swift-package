@@ -1,3 +1,5 @@
+**English** · [Português (Brasil)](README.pt-BR.md) · [Español](README.es.md)
+
 [![Swift](https://github.com/PaoloProdossimoLopes/easy-mock-swift-package/actions/workflows/build_and_test_packages.yml/badge.svg)](https://github.com/PaoloProdossimoLopes/easy-mock-swift-package/actions/workflows/build_and_test_packages.yml)
 
 # Simulate. Test. Verify
@@ -6,7 +8,7 @@ A lightweight and expressive library for unit testing in Swift — supporting `a
 
 ## Overview
 
-**EasyMock** is a test utility designed for creating mock objects (test doubles) in Swift with minimal setup and maximum readability. 
+**EasyMock** is a test utility designed for creating mock objects (test doubles) in Swift with minimal setup and maximum readability.
 
 It’s ideal for testing interactions, async flows, and error handling — without boilerplate.
 
@@ -30,16 +32,16 @@ final class AuthenticatorMock: Authenticator {
     var credentialDelay: Double?
     var authenticateStub = makeAnyAuthenticated()
     var authenticateErrorStub: Error?
-    
+
     func authenticate(_ credential: Credential) async throws -> Authenticated {
         if let delay = credentialDelay {
             try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
         }
-        
+
         if let authenticateErrorStub {
             throw authenticateErrorStub
         }
-        
+
         authenticateCallCount += 1
         wasCalledWithCredential = credential
         return authenticateStub
@@ -52,7 +54,7 @@ final class AuthenticatorMock: Authenticator {
 ```swift
 struct AuthenticatorMock: Authenticator {
     let authenticateMocked = AsyncThrowableMock<Credential, Authenticated>(makeAnyAuthenticated())
-    
+
     func authenticate(_ credential: Credential) async throws -> Authenticated {
         try await authenticateMocked.synchronize(credential)
     }
@@ -149,5 +151,6 @@ XCTAssertEqual(value, 42)
 
 ## Author
 
-Created by [Paolo Prodossimo Lopes](https://github.com/PaoloProdossimoLopes)  
+Created by [Paolo Prodossimo Lopes](https://github.com/PaoloProdossimoLopes)
+
 Feel free to contribute, open issues, or suggest improvements.
