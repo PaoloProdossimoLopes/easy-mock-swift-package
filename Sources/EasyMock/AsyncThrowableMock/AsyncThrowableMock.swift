@@ -87,12 +87,12 @@ import Foundation
 @available(tvOS 13.0, *)
 @available(watchOS 6.0, *)
 @available(visionOS 1.0, *)
-public final class AsyncThrowableMock<Input, Output>: @unchecked Sendable {
+public final class AsyncThrowableMock<Input, Output> {
 
     // MARK: - Private Properties
 
-    private let mocked: ThrowableMock<Input, Output>
-    private var sleeper = Sleeper()
+    private let state: MockState<Input, Output>
+    private let sleeper: Sleeper
 
     // MARK: - Initialization
 
@@ -101,8 +101,13 @@ public final class AsyncThrowableMock<Input, Output>: @unchecked Sendable {
     ///
     /// - Parameter initialValue: The default value to return when `synchronize` is called.
     ///
-    public init(_ initialValue: Output) {
-        self.mocked = ThrowableMock(initialValue)
+    public convenience init(_ initialValue: Output) {
+        self.init(initialValue, sleeper: .live)
+    }
+
+    init(_ initialValue: Output, sleeper: Sleeper) {
+        self.state = MockState(initialValue)
+        self.sleeper = sleeper
     }
 
     // MARK: - Public Properties
@@ -111,7 +116,7 @@ public final class AsyncThrowableMock<Input, Output>: @unchecked Sendable {
     /// The current value returned by `synchronize` if no error is mocked.
     ///
     public var returnValue: Output {
-        mocked.returnValue
+        state.returnValue
     }
 
     ///
@@ -120,21 +125,21 @@ public final class AsyncThrowableMock<Input, Output>: @unchecked Sendable {
     /// Useful for assertions in unit tests.
     ///
     public var spies: [Input] {
-        mocked.spies
+        state.spies
     }
 
     ///
     /// The number of times `synchronize` was called.
     ///
     public var callCount: Int {
-        mocked.callCount
+        state.callCount
     }
 
     ///
     /// Whether `synchronize` was ever called.
     ///
     public var wasCalled: Bool {
-        mocked.wasCalled
+        state.callCount > 0
     }
 
     // MARK: - Behavior
@@ -157,8 +162,13 @@ public final class AsyncThrowableMock<Input, Output>: @unchecked Sendable {
     /// ```
     ///
     @discardableResult public func synchronize(_ input: Input) async throws -> Output {
-        try await sleeper.wait()
-        return try mocked.synchronize(input)
+        let delay = state.currentDelay
+        await sleeper.wait(delay)
+        let result = state.record(input)
+        if let error = result.error {
+            throw error
+        }
+        return result.output
     }
 
     ///
@@ -174,7 +184,7 @@ public final class AsyncThrowableMock<Input, Output>: @unchecked Sendable {
     /// ```
     ///
     public func mock(delay: Double) {
-        sleeper.set(delay)
+        state.setDelay(delay)
     }
 
     ///
@@ -183,7 +193,7 @@ public final class AsyncThrowableMock<Input, Output>: @unchecked Sendable {
     /// - Parameter output: The value to return when `synchronize` is called.
     ///
     public func mock(returning output: Output) {
-        mocked.mock(returning: output)
+        state.setOutput(output)
     }
 
     ///
@@ -199,7 +209,7 @@ public final class AsyncThrowableMock<Input, Output>: @unchecked Sendable {
     /// ```
     ///
     public func mock(throwing error: Error?) {
-        mocked.mock(throwing: error)
+        state.setError(error)
     }
 
     // MARK: - Observation
@@ -210,7 +220,7 @@ public final class AsyncThrowableMock<Input, Output>: @unchecked Sendable {
     /// - Parameter completion: Closure executed with the recorded input.
     ///
     public func observe(_ completion: @escaping @Sendable (Input) -> Void) {
-        mocked.observe(completion)
+        state.observe(completion)
     }
 
     ///
@@ -219,6 +229,13 @@ public final class AsyncThrowableMock<Input, Output>: @unchecked Sendable {
     /// - Parameter completion: Closure executed on each call.
     ///
     public func observe(_ completion: @escaping @Sendable () -> Void) {
-        mocked.observe(completion)
+        state.observe { _ in completion() }
     }
 }
+
+@available(iOS 13.0, *)
+@available(macOS 10.15, *)
+@available(tvOS 13.0, *)
+@available(watchOS 6.0, *)
+@available(visionOS 1.0, *)
+extension AsyncThrowableMock: Sendable where Input: Sendable, Output: Sendable {}

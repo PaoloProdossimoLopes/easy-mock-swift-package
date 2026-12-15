@@ -77,12 +77,12 @@ import Foundation
 @available(tvOS 13.0, *)
 @available(watchOS 6.0, *)
 @available(visionOS 1.0, *)
-public final class AsyncMock<Input, Output>: @unchecked Sendable {
+public final class AsyncMock<Input, Output> {
 
     // MARK: - Private Properties
 
-    private let mocked: Mock<Input, Output>
-    private var sleeper = Sleeper()
+    private let state: MockState<Input, Output>
+    private let sleeper: Sleeper
 
     // MARK: - Initialization
 
@@ -91,8 +91,13 @@ public final class AsyncMock<Input, Output>: @unchecked Sendable {
     ///
     /// - Parameter initialValue: Valor padrão a ser retornado pelas chamadas.
     ///
-    public init(_ initialValue: Output) {
-        self.mocked = Mock(initialValue)
+    public convenience init(_ initialValue: Output) {
+        self.init(initialValue, sleeper: .live)
+    }
+
+    init(_ initialValue: Output, sleeper: Sleeper) {
+        self.state = MockState(initialValue)
+        self.sleeper = sleeper
     }
 
     // MARK: - Public Properties
@@ -101,28 +106,28 @@ public final class AsyncMock<Input, Output>: @unchecked Sendable {
     /// Valor atual que será retornado pelas chamadas de `synchronize`.
     ///
     public var returnValue: Output {
-        mocked.returnValue
+        state.returnValue
     }
 
     ///
     /// Lista de entradas registradas por chamadas anteriores.
     ///
     public var spies: [Input] {
-        mocked.spies
+        state.spies
     }
 
     ///
     /// Quantidade de vezes que `synchronize` foi chamado.
     ///
     public var callCount: Int {
-        mocked.callCount
+        state.callCount
     }
 
     ///
     /// Indica se o mock já foi chamado ao menos uma vez.
     ///
     public var wasCalled: Bool {
-        mocked.wasCalled
+        state.callCount > 0
     }
 
     // MARK: - Behavior
@@ -145,9 +150,9 @@ public final class AsyncMock<Input, Output>: @unchecked Sendable {
     ///
     @discardableResult
     public func synchronize(_ input: Input) async -> Output {
-        let output = mocked.synchronize(input)
-        try? await sleeper.wait()
-        return output
+        let result = state.record(input)
+        await sleeper.wait(result.delay)
+        return result.output
     }
 
     ///
@@ -161,7 +166,7 @@ public final class AsyncMock<Input, Output>: @unchecked Sendable {
     /// ```
     ///
     public func mock(delay: Double) {
-        sleeper.set(delay)
+        state.setDelay(delay)
     }
 
     ///
@@ -170,7 +175,7 @@ public final class AsyncMock<Input, Output>: @unchecked Sendable {
     /// - Parameter output: Valor que será retornado pelas próximas chamadas de `synchronize`.
     ///
     public func mock(returning output: Output) {
-        mocked.mock(returning: output)
+        state.setOutput(output)
     }
 
     // MARK: - Observation
@@ -181,7 +186,7 @@ public final class AsyncMock<Input, Output>: @unchecked Sendable {
     /// - Parameter completion: Closure que recebe o input.
     ///
     public func observe(_ completion: @escaping @Sendable (Input) -> Void) {
-        mocked.observe(completion)
+        state.observe(completion)
     }
 
     ///
@@ -190,6 +195,13 @@ public final class AsyncMock<Input, Output>: @unchecked Sendable {
     /// - Parameter completion: Closure a ser executada.
     ///
     public func observe(_ completion: @escaping @Sendable () -> Void) {
-        mocked.observe(completion)
+        state.observe { _ in completion() }
     }
 }
+
+@available(iOS 13.0, *)
+@available(macOS 10.15, *)
+@available(tvOS 13.0, *)
+@available(watchOS 6.0, *)
+@available(visionOS 1.0, *)
+extension AsyncMock: Sendable where Input: Sendable, Output: Sendable {}

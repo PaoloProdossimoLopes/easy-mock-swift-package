@@ -14,6 +14,8 @@ private protocol ConcurrentMock: Sendable {
 
 extension Mock: ConcurrentMock where Input == Int, Output == Int {}
 extension ThrowableMock: ConcurrentMock where Input == Int, Output == Int {}
+extension AsyncMock: ConcurrentMock where Input == Int, Output == Int {}
+extension AsyncThrowableMock: ConcurrentMock where Input == Int, Output == Int {}
 
 @Suite("Concurrent access")
 struct ConcurrentAccessTests {
@@ -31,6 +33,25 @@ struct ConcurrentAccessTests {
         await exercise(mock) { value in
             mock.mock(returning: value)
             mock.mock(throwing: value == 0 ? Failure.expected : nil)
+        }
+    }
+
+    @Test
+    func `should protect async calls during reconfiguration`() async {
+        let mock = AsyncMock<Int, Int>(0)
+        await exercise(mock) { value in
+            mock.mock(returning: value)
+            mock.mock(delay: Double(value) / 1_000_000)
+        }
+    }
+
+    @Test
+    func `should protect async throwing calls during reconfiguration`() async {
+        let mock = AsyncThrowableMock<Int, Int>(0)
+        await exercise(mock) { value in
+            mock.mock(returning: value)
+            mock.mock(throwing: value == 0 ? Failure.expected : nil)
+            mock.mock(delay: Double(value) / 1_000_000)
         }
     }
 
@@ -143,6 +164,39 @@ struct ConcurrentAccessTests {
         checkOverlap(observe: mock.observe) { input in
             #expect(throws: Failure.expected) { try mock.synchronize(input) }
         }
+    }
+
+    @available(macOS 15.4, iOS 18.4, tvOS 18.4, watchOS 11.4, visionOS 2.4, *)
+    @Test
+    func `async calls can notify concurrently`() {
+        let mock = AsyncMock<Int, Void>()
+        checkOverlap(observe: mock.observe) { input in
+            runOnSeparateQueue { await mock.synchronize(input) }
+        }
+    }
+
+    @available(macOS 15.4, iOS 18.4, tvOS 18.4, watchOS 11.4, visionOS 2.4, *)
+    @Test
+    func `async throwing calls can notify concurrently`() {
+        let mock = AsyncThrowableMock<Int, Void>()
+        mock.mock(throwing: Failure.expected)
+        checkOverlap(observe: mock.observe) { input in
+            runOnSeparateQueue {
+                await #expect(throws: Failure.expected) { try await mock.synchronize(input) }
+            }
+        }
+    }
+
+    // Each blocked observer needs its own executor, independent of the cooperative pool.
+    @available(macOS 15.4, iOS 18.4, tvOS 18.4, watchOS 11.4, visionOS 2.4, *)
+    private func runOnSeparateQueue(_ call: @escaping @Sendable () async -> Void) {
+        let finished = DispatchSemaphore(value: 0)
+        let task = Task(executorPreference: DispatchQueue(label: "EasyMockTests.call")) {
+            defer { finished.signal() }
+            await call()
+        }
+        defer { task.cancel() }
+        #expect(finished.wait(timeout: .now() + 10) == .success)
     }
 
     private func checkOverlap(

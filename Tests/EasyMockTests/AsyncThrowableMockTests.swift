@@ -220,16 +220,17 @@ struct AsyncThrowableMockTests {
     }
     
     @Test
-    func `should safely handle concurrent synchronize calls`() async {
+    func `should safely handle concurrent synchronize calls`() async throws {
         let sut = makeSut()
         let iterations = 100
 
-        await withTaskGroup(of: Void.self) { group in
+        try await withThrowingTaskGroup(of: Void.self) { group in
             for i in 0..<iterations {
                 group.addTask {
-                    _ = try? await sut.synchronize("input-\(i)")
+                    _ = try await sut.synchronize("input-\(i)")
                 }
             }
+            try await group.waitForAll()
         }
 
         #expect(sut.spies.count == iterations)
