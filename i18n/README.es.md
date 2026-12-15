@@ -1,29 +1,29 @@
-[English](README.md) · **Português (Brasil)** · [Español](README.es.md)
+[English](../README.md) · [Português (Brasil)](README.pt-BR.md) · **Español**
 
 [![Swift](https://github.com/PaoloProdossimoLopes/easy-mock-swift-package/actions/workflows/build_and_test_packages.yml/badge.svg)](https://github.com/PaoloProdossimoLopes/easy-mock-swift-package/actions/workflows/build_and_test_packages.yml)
 
-# Simule. Teste. Verifique.
+# Simula. Prueba. Verifica.
 
-Uma biblioteca leve para testes unitários em Swift, com suporte a `async/await`, simulação de atrasos e erros e registro de chamadas.
+Una biblioteca ligera para pruebas unitarias en Swift, con soporte para `async/await`, simulación de demoras y errores y registro de llamadas.
 
-## Visão geral
+## Descripción general
 
-Com o **EasyMock**, você cria dublês de teste em Swift com pouca configuração e mantém os testes fáceis de ler.
+Con **EasyMock** puedes crear dobles de prueba en Swift con poca configuración y mantener las pruebas fáciles de leer.
 
-Use a biblioteca para testar interações, fluxos assíncronos e tratamento de erros sem repetir código.
+Úsala para probar interacciones, flujos asíncronos y el manejo de errores sin repetir código.
 
-### ✨ Recursos
+### ✨ Funciones
 
-- ✅ Controle de entradas e saídas (stubs)
-- 🔍 Registro de chamadas (spies)
-- ⏱ Simulação de atrasos, como a latência de rede
-- 🌀 Suporte completo a `async/await`
-- ❗ Simulação de erros (`throw`)
-- 🧪 Testes unitários fáceis de ler
+- ✅ Control de entradas y salidas (stubs)
+- 🔍 Registro de llamadas (spies)
+- ⏱ Simulación de demoras, como la latencia de red
+- 🌀 Compatibilidad completa con `async/await`
+- ❗ Simulación de errores (`throw`)
+- 🧪 Pruebas unitarias fáciles de leer
 
-## Por que usar o EasyMock?
+## ¿Por qué usar EasyMock?
 
-### Implementação manual
+### Implementación manual
 
 ```swift
 final class AuthenticatorMock: Authenticator {
@@ -49,7 +49,7 @@ final class AuthenticatorMock: Authenticator {
 }
 ```
 
-### Com o EasyMock
+### Con EasyMock
 
 ```swift
 struct AuthenticatorMock: Authenticator {
@@ -61,13 +61,13 @@ struct AuthenticatorMock: Authenticator {
 }
 ```
 
-## Instalação
+## Instalación
 
-### Com o Swift Package Manager
+### Con Swift Package Manager
 
-No Xcode, adicione `https://github.com/PaoloProdossimoLopes/easy-mock-swift-package.git` como dependência de pacote e selecione o produto `EasyMock` para o target de testes.
+En Xcode, agrega `https://github.com/PaoloProdossimoLopes/easy-mock-swift-package.git` como dependencia de paquete y selecciona el producto `EasyMock` para el target de pruebas.
 
-Se você usa um manifesto `Package.swift`, adicione o pacote às dependências.
+Si usas un manifiesto `Package.swift`, agrega el paquete a las dependencias.
 
 ```swift
 dependencies: [
@@ -78,7 +78,7 @@ dependencies: [
 ]
 ```
 
-Em seguida, adicione o produto `EasyMock` ao target de testes.
+Luego, agrega el producto `EasyMock` al target de pruebas.
 
 ```swift
 .testTarget(
@@ -89,17 +89,17 @@ Em seguida, adicione o produto `EasyMock` ao target de testes.
 )
 ```
 
-### Agentes de codificação
+### Agentes de programación
 
-A [skill easy-mock](skills/easy-mock/SKILL.md) ensina agentes de codificação a criar dublês de teste para protocolos e verificar chamadas com Swift Testing ou XCTest. Execute o comando a seguir no diretório do seu projeto.
+La [skill easy-mock](../skills/easy-mock/SKILL.md) enseña a los agentes de programación a crear dobles de prueba para protocolos y verificar llamadas con Swift Testing o XCTest. Ejecuta el siguiente comando en el directorio de tu proyecto.
 
 ```sh
 npx skills add PaoloProdossimoLopes/easy-mock-swift-package --skill easy-mock
 ```
 
-Para instalar a skill manualmente, copie a [pasta easy-mock](skills/easy-mock) inteira para o diretório de skills que seu agente usa no projeto, como `.agents/skills/`. Instale o pacote Swift separadamente no target de testes.
+Para instalar la skill manualmente, copia la [carpeta easy-mock](../skills/easy-mock) completa al directorio de skills que usa tu agente en el proyecto, como `.agents/skills/`. Instala el paquete Swift por separado en el target de pruebas.
 
-## Exemplos
+## Ejemplos
 
 ### Mock básico
 
@@ -143,7 +143,7 @@ let value = try await asyncMock.synchronize("ping")
 XCTAssertEqual(value, 42)
 ```
 
-## Plataformas compatíveis
+## Plataformas compatibles
 
 - iOS 13+
 - macOS 10.15+
@@ -151,6 +151,6 @@ XCTAssertEqual(value, 42)
 
 ## Autor
 
-Criado por [Paolo Prodossimo Lopes](https://github.com/PaoloProdossimoLopes)
+Creado por [Paolo Prodossimo Lopes](https://github.com/PaoloProdossimoLopes)
 
-Contribuições, issues e sugestões de melhoria são bem-vindas.
+Te invitamos a contribuir, abrir issues y proponer mejoras.

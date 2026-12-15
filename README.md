@@ -1,4 +1,4 @@
-**English** · [Português (Brasil)](README.pt-BR.md) · [Español](README.es.md)
+**English** · [Português (Brasil)](i18n/README.pt-BR.md) · [Español](i18n/README.es.md)
 
 [![Swift](https://github.com/PaoloProdossimoLopes/easy-mock-swift-package/actions/workflows/build_and_test_packages.yml/badge.svg)](https://github.com/PaoloProdossimoLopes/easy-mock-swift-package/actions/workflows/build_and_test_packages.yml)
 
