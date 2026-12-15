@@ -91,13 +91,13 @@ Then add the `EasyMock` product to your test target.
 
 ### Coding agents
 
-The [easy-mock skill](skills/easy-mock/SKILL.md) shows coding agents how to build protocol doubles and verify calls with Swift Testing or XCTest. From your project directory, run
+The [easy-mock-swift-package-guide skill](skills/easy-mock-swift-package-guide/SKILL.md) shows coding agents how to build protocol doubles and verify calls with Swift Testing or XCTest. From your project directory, run
 
 ```sh
-npx skills add PaoloProdossimoLopes/easy-mock-swift-package --skill easy-mock
+npx skills add PaoloProdossimoLopes/easy-mock-swift-package --skill easy-mock-swift-package-guide
 ```
 
-For manual installation, copy the entire [easy-mock folder](skills/easy-mock) into your agent’s project skills directory, such as `.agents/skills/`. Install the Swift package separately in your test target.
+For manual installation, copy the entire [easy-mock-swift-package-guide folder](skills/easy-mock-swift-package-guide) into your agent’s project skills directory, such as `.agents/skills/`. Install the Swift package separately in your test target.
 
 ## Examples
 
