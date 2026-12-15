@@ -1,6 +1,7 @@
 @testable import EasyMock
 
 import Dispatch
+import Foundation
 import Testing
 
 private protocol ConcurrentMock: Sendable {
@@ -152,78 +153,83 @@ struct ConcurrentAccessTests {
     }
 
     @Test
-    func `another call can finish while the first observer is running`() {
+    func `another call can finish while the first observer is running`() async {
         let mock = Mock<Int, Void>()
-        checkOverlap(observe: mock.observe, call: mock.synchronize)
+        await checkOverlap(observe: mock.observe) { input in
+            await onThread { mock.synchronize(input) }
+        }
     }
 
     @Test
-    func `throwing calls can notify concurrently`() {
+    func `throwing calls can notify concurrently`() async {
         let mock = ThrowableMock<Int, Void>()
         mock.mock(throwing: Failure.expected)
-        checkOverlap(observe: mock.observe) { input in
-            #expect(throws: Failure.expected) { try mock.synchronize(input) }
-        }
-    }
-
-    @available(macOS 15.4, iOS 18.4, tvOS 18.4, watchOS 11.4, visionOS 2.4, *)
-    @Test
-    func `async calls can notify concurrently`() {
-        let mock = AsyncMock<Int, Void>()
-        checkOverlap(observe: mock.observe) { input in
-            runOnSeparateQueue { await mock.synchronize(input) }
-        }
-    }
-
-    @available(macOS 15.4, iOS 18.4, tvOS 18.4, watchOS 11.4, visionOS 2.4, *)
-    @Test
-    func `async throwing calls can notify concurrently`() {
-        let mock = AsyncThrowableMock<Int, Void>()
-        mock.mock(throwing: Failure.expected)
-        checkOverlap(observe: mock.observe) { input in
-            runOnSeparateQueue {
-                await #expect(throws: Failure.expected) { try await mock.synchronize(input) }
+        await checkOverlap(observe: mock.observe) { input in
+            await onThread {
+                #expect(throws: Failure.expected) { try mock.synchronize(input) }
             }
         }
     }
 
-    // Each blocked observer needs its own executor, independent of the cooperative pool.
     @available(macOS 15.4, iOS 18.4, tvOS 18.4, watchOS 11.4, visionOS 2.4, *)
-    private func runOnSeparateQueue(_ call: @escaping @Sendable () async -> Void) {
-        let finished = DispatchSemaphore(value: 0)
-        let task = Task(executorPreference: DispatchQueue(label: "EasyMockTests.call")) {
-            defer { finished.signal() }
-            await call()
+    @Test
+    func `async calls can notify concurrently`() async {
+        let mock = AsyncMock<Int, Void>()
+        await checkOverlap(observe: mock.observe) { input in
+            await Task(executorPreference: DispatchQueue(label: "EasyMockTests.call")) {
+                await mock.synchronize(input)
+            }.value
         }
-        defer { task.cancel() }
-        #expect(finished.wait(timeout: .now() + 10) == .success)
+    }
+
+    @available(macOS 15.4, iOS 18.4, tvOS 18.4, watchOS 11.4, visionOS 2.4, *)
+    @Test
+    func `async throwing calls can notify concurrently`() async {
+        let mock = AsyncThrowableMock<Int, Void>()
+        mock.mock(throwing: Failure.expected)
+        await checkOverlap(observe: mock.observe) { input in
+            await Task(executorPreference: DispatchQueue(label: "EasyMockTests.call")) {
+                _ = await #expect(throws: Failure.expected) { try await mock.synchronize(input) }
+            }.value
+        }
+    }
+
+    private func onThread(_ call: @escaping @Sendable () -> Void) async {
+        await withCheckedContinuation { continuation in
+            Thread.detachNewThread {
+                call()
+                continuation.resume()
+            }
+        }
     }
 
     private func checkOverlap(
         observe: (@escaping @Sendable (Int) -> Void) -> Void,
-        call: @escaping @Sendable (Int) -> Void
-    ) {
-        let started = DispatchSemaphore(value: 0)
+        call: @escaping @Sendable (Int) async -> Void
+    ) async {
+        let started = AsyncStream<Void>.makeStream()
         let resume = DispatchSemaphore(value: 0)
-        let finished = DispatchGroup()
         let events = Recorder<String>()
         observe { input in
             if input == 1 {
-                started.signal()
+                started.continuation.yield()
+                // Only this observer blocks, on its own thread or dispatch executor.
                 #expect(resume.wait(timeout: .now() + 5) == .success)
             }
             events.append("observed \(input)")
         }
 
-        DispatchQueue.global().async(group: finished) {
-            call(1)
+        let first = Task {
+            defer { started.continuation.finish() }
+            await call(1)
             events.append("returned 1")
         }
-        #expect(started.wait(timeout: .now() + 5) == .success)
-        call(2)
+        var iterator = started.stream.makeAsyncIterator()
+        #expect(await iterator.next() != nil)
+        await call(2)
         events.append("returned 2")
         resume.signal()
-        #expect(finished.wait(timeout: .now() + 5) == .success)
+        await first.value
         #expect(events.values == ["observed 2", "returned 2", "observed 1", "returned 1"])
     }
 }
