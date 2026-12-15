@@ -5,15 +5,15 @@ import Testing
 @Suite("Mock")
 struct MockTests {
 
-    @Test("should not be marked as called initially")
-    func testWasNotCalledInitially() {
+    @Test
+    func `should not be marked as called initially`() {
         let sut = makeSut()
         
         #expect(sut.wasCalled == false)
     }
 
-    @Test("should return the configured output")
-    func testReturnsConfiguredOutput() {
+    @Test
+    func `should return the configured output`() {
         let output = "any-ouput-mock"
         
         let sut = makeSut(output: output)
@@ -21,22 +21,22 @@ struct MockTests {
         #expect(sut.returnValue == output)
     }
 
-    @Test("should start with call count equal to 0")
-    func testInitialCallCountIsZero() {
+    @Test
+    func `should start with call count equal to 0`() {
         let sut = makeSut()
         
         #expect(sut.callCount == 0)
     }
 
-    @Test("should start with empty spies list")
-    func testInitialSpiesIsEmpty() {
+    @Test
+    func `should start with empty spies list`() {
         let sut = makeSut()
         
         #expect(sut.spies == [])
     }
 
-    @Test("should add input to spies when synchronized")
-    func testInputAddedToSpies() {
+    @Test
+    func `should add input to spies when synchronized`() {
         let input = "any-input-mock"
         let sut = makeSut()
         
@@ -45,8 +45,8 @@ struct MockTests {
         #expect(sut.spies == [input])
     }
 
-    @Test("should increase call count after synchronization")
-    func testCallCountIncreasedAfterSync() {
+    @Test
+    func `should increase call count after synchronization`() {
         let input = "any-input-mock"
         let sut = makeSut()
         
@@ -55,8 +55,8 @@ struct MockTests {
         #expect(sut.callCount == 1)
     }
 
-    @Test("should be marked as called after synchronization")
-    func testWasCalledAfterSync() {
+    @Test
+    func `should be marked as called after synchronization`() {
         let input = "any-input-mock"
         let sut = makeSut()
         
@@ -65,8 +65,8 @@ struct MockTests {
         #expect(sut.wasCalled == true)
     }
 
-    @Test("should maintain return value after synchronization")
-    func testReturnValueAfterSync() {
+    @Test
+    func `should maintain return value after synchronization`() {
         let output = "any-output-mock"
         let sut = makeSut(output: output)
         
@@ -75,8 +75,8 @@ struct MockTests {
         #expect(sut.returnValue == output)
     }
 
-    @Test("should override return value after mock call")
-    func testOverrideReturnValue() {
+    @Test
+    func `should override return value after mock call`() {
         let output = "any-other-output"
         let sut = makeSut(output: "any-output-mock")
         
@@ -85,16 +85,16 @@ struct MockTests {
         #expect(sut.returnValue == output)
     }
 
-    @Test("should not trigger observers immediately when subscribing")
-    func testObserversNotCalledWhenSubscribing() {
+    @Test
+    func `should not trigger observers immediately when subscribing`() {
         let sut = makeSut()
         
         sut.observe { _ in Issue.record("must not be called whe subscribe") }
         sut.observe { Issue.record("must not be called whe subscribe") }
     }
 
-    @Test("should not trigger observers when mocking return value")
-    func testObserversNotCalledOnMocking() {
+    @Test
+    func `should not trigger observers when mocking return value`() {
         let sut = makeSut()
         sut.observe { _ in Issue.record("must not be called whe mocking") }
         sut.observe { Issue.record("must not be called whe mocking") }
@@ -102,8 +102,8 @@ struct MockTests {
         sut.mock(returning: "any-output")
     }
 
-    @Test("should notify observers in correct order during sync")
-    func testObserversReceiveValuesOnSync() {
+    @Test
+    func `should notify observers in correct order during sync`() {
         let input = "any-input-mock"
         var received = [String?]()
         let sut = makeSut()
@@ -115,8 +115,8 @@ struct MockTests {
         #expect(received == [input, nil])
     }
     
-    @Test("should return initial mocked output when synchronized")
-    func testReturnsConfiguredOutputOnSync() {
+    @Test
+    func `should return initial mocked output when synchronized`() {
         let output = "any-output-mock"
         let sut = makeSut(output: output)
         
@@ -125,8 +125,8 @@ struct MockTests {
         #expect(synchronizedValue == output)
     }
     
-    @Test("should return newly mocked output after override")
-    func testReturnsUpdatedOutputAfterMockOverride() {
+    @Test
+    func `should return newly mocked output after override`() {
         let output = "any-other-output-mock"
         let sut = makeSut(output: "any-output-mock")
         sut.mock(returning: output)
@@ -136,23 +136,23 @@ struct MockTests {
         #expect(synchronizedValue == output)
     }
     
-    @Test("should return mocked output when input is Void")
-    func testReturnsMockedOutputWithVoidInput() {
+    @Test
+    func `should return mocked output when input is Void`() {
         let output = "output-mock"
         let sut = Mock<Void, String>(output)
         
         #expect(sut.synchronize() == output)
     }
     
-    @Test("should return Void when output type is Void")
-    func testReturnsVoidWhenOutputTypeIsVoid() {
+    @Test
+    func `should return Void when output type is Void`() {
         let sut = Mock<String, Void>()
         
         #expect(sut.synchronize("input-mock") == ())
     }
     
-    @Test("should safely handle concurrent synchronize calls")
-    func testConcurrentSynchronizeWithoutRaceConditions() async {
+    @Test
+    func `should safely handle concurrent synchronize calls`() async {
         let sut = makeSut()
         let iterations = 100
 

@@ -5,8 +5,8 @@ import Testing
 @Suite("Sleeper")
 struct SleeperTests {
 
-    @Test("should return immediately when delay is zero")
-    func testWaitReturnsImmediatelyWhenDelayIsZero() async throws {
+    @Test
+    func `should return immediately when delay is zero`() async throws {
         let sut = Sleeper()
         let start = ContinuousClock().now
         
@@ -16,8 +16,8 @@ struct SleeperTests {
         #expect(duration < .milliseconds(10))
     }
 
-    @Test("should wait approximately the configured delay")
-    func testWaitHonorsConfiguredDelay() async throws {
+    @Test
+    func `should wait approximately the configured delay`() async throws {
         var sut = Sleeper()
         sut.set(0.2)
         
@@ -31,8 +31,8 @@ struct SleeperTests {
         #expect(duration <= .milliseconds(300))
     }
 
-    @Test("should wait different delays on multiple calls")
-    func testWaitWithDifferentDelays() async throws {
+    @Test
+    func `should wait different delays on multiple calls`() async throws {
         var sut = Sleeper()
 
         sut.set(0.1)
