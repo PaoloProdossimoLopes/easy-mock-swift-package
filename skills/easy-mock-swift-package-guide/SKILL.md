@@ -1,5 +1,5 @@
 ---
-name: easy-mock
+name: easy-mock-swift-package-guide
 description: Write or refactor Swift unit tests using the EasyMock Swift package. Use when adding EasyMock to a test target, replacing hand-written protocol doubles, stubbing sync or async results and errors, or checking calls with Swift Testing or XCTest.
 ---
 
