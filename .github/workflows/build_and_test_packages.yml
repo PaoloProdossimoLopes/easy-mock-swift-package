@@ -1,11 +1,17 @@
 name: Swift Package Manager
 
 on:
+  push:
+    branches: [main]
   pull_request:
-    branches:
-      - main
-      - develop
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
-  use-reusable:
-    uses: EasyPackages/.github/.github/workflows/build_and_test_packages.yml@main
+  test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
