@@ -1,6 +1,6 @@
 ![Banner](./doc-images/banner.jpg)
 
-[![Swift](https://github.com/EasyPackages/EasyMock/actions/workflows/swift.yml/badge.svg)](https://github.com/EasyPackages/EasyMock/actions/workflows/swift.yml)
+[![Swift](https://github.com/PaoloProdossimoLopes/easy-mock-swift-package/actions/workflows/build_and_test_packages.yml/badge.svg)](https://github.com/PaoloProdossimoLopes/easy-mock-swift-package/actions/workflows/build_and_test_packages.yml)
 
 # Simulate. Test. Verify
 
@@ -34,7 +34,7 @@ final class AuthenticatorMock: Authenticator {
     var authenticateErrorStub: Error?
     
     func authenticate(_ credential: Credential) async throws -> Authenticated {
-        if let delay {
+        if let delay = credentialDelay {
             try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
         }
         
@@ -65,25 +65,27 @@ struct AuthenticatorMock: Authenticator {
 
 ### Using Swift Package Manager
 
-Simply add a package to your project passing in https://github.com/EasyPackages/EasySymbol.
+In Xcode, add `https://github.com/PaoloProdossimoLopes/easy-mock-swift-package.git` as a package dependency and select the `EasyMock` product for your test target.
 
-In your dependency you can add this in your Package.swift:
+If you use a `Package.swift` manifest, add the package to your dependencies.
 
 ```swift
 dependencies: [
     .package(
-        url: "https://github.com/EasyPackages/EasyMock.git",
-        from: "1.0.0"
+        url: "https://github.com/PaoloProdossimoLopes/easy-mock-swift-package.git",
+        from: "0.1.0"
     )
 ]
 ```
 
-In your target:
+Then add the `EasyMock` product to your test target.
 
 ```swift
-.target(
-    name: "YourApp",
-    dependencies: ["EasyMock"]
+.testTarget(
+    name: "YourAppTests",
+    dependencies: [
+        .product(name: "EasyMock", package: "easy-mock-swift-package")
+    ]
 )
 ```
 
@@ -135,7 +137,7 @@ XCTAssertEqual(value, 42)
 
 - iOS 13+
 - macOS 10.15+
-- Swift 5.9+
+- Swift 6.0+
 
 ## Author
 
