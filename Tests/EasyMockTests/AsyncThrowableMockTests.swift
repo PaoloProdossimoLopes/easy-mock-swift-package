@@ -6,15 +6,15 @@ import Foundation
 @Suite("AsyncThrowableMock")
 struct AsyncThrowableMockTests {
 
-    @Test("should not be marked as called initially")
-    func testWasNotCalledInitially() {
+    @Test
+    func `should not be marked as called initially`() {
         let sut = makeSut()
         
         #expect(sut.wasCalled == false)
     }
 
-    @Test("should return the configured output")
-    func testReturnsConfiguredOutput() {
+    @Test
+    func `should return the configured output`() {
         let output = "any-ouput-mock"
         
         let sut = makeSut(output: output)
@@ -22,22 +22,22 @@ struct AsyncThrowableMockTests {
         #expect(sut.returnValue == output)
     }
 
-    @Test("should start with call count equal to 0")
-    func testInitialCallCountIsZero() {
+    @Test
+    func `should start with call count equal to 0`() {
         let sut = makeSut()
         
         #expect(sut.callCount == 0)
     }
 
-    @Test("should start with empty spies list")
-    func testInitialSpiesIsEmpty() {
+    @Test
+    func `should start with empty spies list`() {
         let sut = makeSut()
         
         #expect(sut.spies == [])
     }
 
-    @Test("should add input to spies when synchronized")
-    func testInputAddedToSpies() async throws {
+    @Test
+    func `should add input to spies when synchronized`() async throws {
         let input = "any-input-mock"
         let sut = makeSut()
         
@@ -46,8 +46,8 @@ struct AsyncThrowableMockTests {
         #expect(sut.spies == [input])
     }
 
-    @Test("should increase call count after synchronization")
-    func testCallCountIncreasedAfterSync() async throws {
+    @Test
+    func `should increase call count after synchronization`() async throws {
         let input = "any-input-mock"
         let sut = makeSut()
         
@@ -56,8 +56,8 @@ struct AsyncThrowableMockTests {
         #expect(sut.callCount == 1)
     }
 
-    @Test("should be marked as called after synchronization")
-    func testWasCalledAfterSync() async throws {
+    @Test
+    func `should be marked as called after synchronization`() async throws {
         let input = "any-input-mock"
         let sut = makeSut()
         
@@ -66,8 +66,8 @@ struct AsyncThrowableMockTests {
         #expect(sut.wasCalled == true)
     }
 
-    @Test("should maintain return value after synchronization")
-    func testReturnValueAfterSync() async throws {
+    @Test
+    func `should maintain return value after synchronization`() async throws {
         let output = "any-output-mock"
         let sut = makeSut(output: output)
         
@@ -76,8 +76,8 @@ struct AsyncThrowableMockTests {
         #expect(sut.returnValue == output)
     }
 
-    @Test("should override return value after mock call")
-    func testOverrideReturnValue() {
+    @Test
+    func `should override return value after mock call`() {
         let output = "any-other-output"
         let sut = makeSut(output: "any-output-mock")
         
@@ -86,16 +86,16 @@ struct AsyncThrowableMockTests {
         #expect(sut.returnValue == output)
     }
 
-    @Test("should not trigger observers immediately when subscribing")
-    func testObserversNotCalledWhenSubscribing() {
+    @Test
+    func `should not trigger observers immediately when subscribing`() {
         let sut = makeSut()
         
         sut.observe { _ in Issue.record("must not be called whe subscribe") }
         sut.observe { Issue.record("must not be called whe subscribe") }
     }
 
-    @Test("should not trigger observers when mocking return value")
-    func testObserversNotCalledOnMocking() {
+    @Test
+    func `should not trigger observers when mocking return value`() {
         let sut = makeSut()
         sut.observe { _ in Issue.record("must not be called whe mocking") }
         sut.observe { Issue.record("must not be called whe mocking") }
@@ -103,8 +103,8 @@ struct AsyncThrowableMockTests {
         sut.mock(returning: "any-output")
     }
 
-    @Test("should notify observers in correct order during sync")
-    func testObserversReceiveValuesOnSync() async throws {
+    @Test
+    func `should notify observers in correct order during sync`() async throws {
         let input = "any-input-mock"
         var received = [String?]()
         let sut = makeSut()
@@ -116,8 +116,8 @@ struct AsyncThrowableMockTests {
         #expect(received == [input, nil])
     }
     
-    @Test("should return initial mocked output when synchronized")
-    func testReturnsConfiguredOutputOnSync() async throws {
+    @Test
+    func `should return initial mocked output when synchronized`() async throws {
         let output = "any-output-mock"
         let sut = makeSut(output: output)
         
@@ -126,8 +126,8 @@ struct AsyncThrowableMockTests {
         #expect(synchronizedValue == output)
     }
     
-    @Test("should return newly mocked output after override")
-    func testReturnsUpdatedOutputAfterMockOverride() async throws {
+    @Test
+    func `should return newly mocked output after override`() async throws {
         let output = "any-other-output-mock"
         let sut = makeSut(output: "any-output-mock")
         sut.mock(returning: output)
@@ -137,23 +137,23 @@ struct AsyncThrowableMockTests {
         #expect(synchronizedValue == output)
     }
     
-    @Test("should return mocked output when input is Void")
-    func testReturnsMockedOutputWithVoidInput() async throws {
+    @Test
+    func `should return mocked output when input is Void`() async throws {
         let output = "output-mock"
         let sut = AsyncThrowableMock<Void, String>(output)
         
         #expect(try await sut.synchronize() == output)
     }
     
-    @Test("should return Void when output type is Void")
-    func testReturnsVoidWhenOutputTypeIsVoid() async throws {
+    @Test
+    func `should return Void when output type is Void`() async throws {
         let sut = AsyncThrowableMock<String, Void>()
         
         #expect(try await sut.synchronize("input-mock") == ())
     }
     
-    @Test("should throw the configured error on synchronize")
-    func testThrowsConfiguredErrorOnSync() async {
+    @Test
+    func `should throw the configured error on synchronize`() async {
         let errorMock = makeError()
         let sut = makeSut()
         sut.mock(throwing: errorMock)
@@ -166,8 +166,8 @@ struct AsyncThrowableMockTests {
         }
     }
     
-    @Test("should throw the configured error when output is Void")
-    func testThrowsConfiguredErrorWithVoidOutput() async {
+    @Test
+    func `should throw the configured error when output is Void`() async {
         let errorMock = makeError()
         let sut = AsyncThrowableMock<Void, String>("any")
         sut.mock(throwing: errorMock)
@@ -180,8 +180,8 @@ struct AsyncThrowableMockTests {
         }
     }
     
-    @Test("should not trigger observers when mocking throws error value")
-    func testObserversNotCalledOnMockingThrowsError() {
+    @Test
+    func `should not trigger observers when mocking throws error value`() {
         let sut = makeSut()
         sut.observe { _ in Issue.record("must not be called whe mocking") }
         sut.observe { Issue.record("must not be called whe mocking") }
@@ -189,8 +189,8 @@ struct AsyncThrowableMockTests {
         sut.mock(throwing: makeError())
     }
     
-    @Test("should wait for the configured delay before completing")
-    func testsynchronizeAppliesDelay() async throws {
+    @Test
+    func `should wait for the configured delay before completing`() async throws {
         let delay = 0.2
         let tolerance = 0.2
         let clock = ContinuousClock()
@@ -210,8 +210,8 @@ struct AsyncThrowableMockTests {
         )
     }
     
-    @Test("should not trigger observers when mocking delay")
-    func testObserversNotCalledOnMockingDelay() {
+    @Test
+    func `should not trigger observers when mocking delay`() {
         let sut = makeSut()
         sut.observe { _ in Issue.record("must not be called whe mocking") }
         sut.observe { Issue.record("must not be called whe mocking") }
@@ -219,8 +219,8 @@ struct AsyncThrowableMockTests {
         sut.mock(delay: 10)
     }
     
-    @Test("should safely handle concurrent synchronize calls")
-    func testConcurrentSynchronizeWithoutRaceConditions() async {
+    @Test
+    func `should safely handle concurrent synchronize calls`() async {
         let sut = makeSut()
         let iterations = 100
 

@@ -2,7 +2,7 @@
 
 ## Commands
 
-Run `swift test` from the repository root with Swift 6.0 or later. It builds the package and runs the full test suite.
+Run `swift test` from the repository root with Swift 6.2 or later. The tests use backticks to include spaces in function names.
 
 ## Structure
 
