@@ -1,7 +1,7 @@
+@testable import EasyMock
+
 import Testing
 import Foundation
-
-@testable import EasyMock
 
 @Suite("AsyncThrowableMock")
 struct AsyncThrowableMockTests {

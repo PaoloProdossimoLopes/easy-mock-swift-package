@@ -1,7 +1,7 @@
+@testable import EasyMock
+
 import Testing
 import Foundation
-
-@testable import EasyMock
 
 @Suite("ThrowableMock")
 struct ThrowableMockTests {
@@ -208,12 +208,4 @@ struct ThrowableMockTests {
     private func makeSut(output: String = "ouput-mock") -> ThrowableMock<String, String> {
         ThrowableMock<String, String>(output)
     }
-}
-
-func makeError() -> NSError {
-    NSError(
-        domain: "make.error",
-        code: -1,
-        userInfo: [kCFURLLocalizedNameKey as String : "mock"]
-    )
 }
