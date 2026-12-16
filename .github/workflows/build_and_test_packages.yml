@@ -2,16 +2,12 @@ name: Swift Package Manager
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
-    branches: [main]
 
 permissions:
   contents: read
 
 jobs:
   test:
-    runs-on: macos-26
-    steps:
-      - uses: actions/checkout@v7
-      - run: swift test
+    uses: PaoloProdossimoLopes/PaoloProdossimoLopes/.github/workflows/swift-package-ci.yml@main
